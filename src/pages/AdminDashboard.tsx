@@ -44,8 +44,8 @@ export default function AdminDashboard() {
   };
 
   const filtered = students.filter(s =>
-    s.nim.toLowerCase().includes(searchNim.toLowerCase()) ||
-    s.name.toLowerCase().includes(searchNim.toLowerCase())
+    String(s?.nim ?? '').toLowerCase().includes(searchNim.toLowerCase()) ||
+    String(s?.name ?? '').toLowerCase().includes(searchNim.toLowerCase())
   );
 
   const presentCount = students.filter(s => s.presenceAt).length;
