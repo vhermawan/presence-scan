@@ -1,14 +1,32 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { checkNim } from '../api/sheets';
 
 export default function StudentNIM() {
   const [nim, setNim] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (nim.trim()) {
-      navigate('/student/scan', { state: { nim: nim.trim() } });
+    const trimmed = nim.trim();
+    if (!trimmed) return;
+
+    setLoading(true);
+    setError('');
+
+    try {
+      const result = await checkNim(trimmed);
+      if (result.exists) {
+        navigate('/student/scan', { state: { nim: trimmed, name: result.name } });
+      } else {
+        setError('NIM tidak terdaftar. Hubungi admin untuk mendaftarkan NIM kamu.');
+      }
+    } catch {
+      setError('Gagal memeriksa NIM. Periksa koneksi internet dan coba lagi.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -36,25 +54,34 @@ export default function StudentNIM() {
             <input
               type="text"
               value={nim}
-              onChange={e => setNim(e.target.value)}
-              className="w-full border-2 border-gray-200 focus:border-blue-500 rounded-xl px-4 py-3 text-lg font-mono focus:outline-none transition-colors"
+              onChange={e => { setNim(e.target.value); setError(''); }}
+              className={`w-full border-2 rounded-xl px-4 py-3 text-lg font-mono focus:outline-none transition-colors ${
+                error ? 'border-red-400 focus:border-red-500' : 'border-gray-200 focus:border-blue-500'
+              }`}
               placeholder="Contoh: 2021001"
               autoFocus
               required
             />
           </div>
 
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-lg">
+              {error}
+            </div>
+          )}
+
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-lg transition-colors shadow-md"
+            disabled={loading || !nim.trim()}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-bold py-3 rounded-xl text-lg transition-colors shadow-md"
           >
-            Lanjut Scan QR →
+            {loading ? 'Memeriksa NIM...' : 'Lanjut Scan QR →'}
           </button>
         </form>
       </div>
 
       <p className="text-gray-400 text-xs mt-6 text-center max-w-xs">
-        Setelah memasukkan NIM, kamera akan terbuka untuk memindai QR code absensi
+        Setelah NIM terverifikasi, kamera akan terbuka untuk memindai QR code absensi
       </p>
     </div>
   );

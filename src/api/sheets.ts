@@ -29,6 +29,13 @@ export async function markPresence(nim: string, token: string): Promise<Presence
   return data as PresenceResult;
 }
 
+export async function checkNim(nim: string): Promise<{ exists: boolean; name?: string }> {
+  const url = buildUrl({ action: 'checkNim', nim });
+  const res = await fetch(url);
+  const data = await res.json();
+  return data;
+}
+
 export async function resetPresence(nim: string): Promise<void> {
   const url = buildUrl({ action: 'resetPresence', adminKey: ADMIN_KEY, nim });
   const res = await fetch(url);

@@ -16,6 +16,8 @@ function doGet(e) {
       return handleMarkPresence(e);
     } else if (action === 'resetPresence') {
       return handleResetPresence(e);
+    } else if (action === 'checkNim') {
+      return handleCheckNim(e);
     }
     return jsonResponse({ error: 'Unknown action' });
   } catch (err) {
@@ -109,7 +111,7 @@ function handleMarkPresence(e) {
   var values = sheet.getDataRange().getValues();
 
   for (var i = 1; i < values.length; i++) {
-    if (values[i][1] === nim) {
+    if (String(values[i][1]) === String(nim)) {
       if (values[i][2]) {
         return jsonResponse({
           error: 'Kamu sudah absen hari ini',
@@ -123,12 +125,30 @@ function handleMarkPresence(e) {
 
       return jsonResponse({
         success: true,
-        student: { name: values[i][0], nim: values[i][1] }
+        student: { name: values[i][0], nim: String(values[i][1]) }
       });
     }
   }
 
   return jsonResponse({ error: 'NIM tidak terdaftar dalam sistem' });
+}
+
+function handleCheckNim(e) {
+  var nim = e.parameter.nim;
+  if (!nim) {
+    return jsonResponse({ exists: false });
+  }
+
+  var sheet = getSheet();
+  var values = sheet.getDataRange().getValues();
+
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][1]) === String(nim)) {
+      return jsonResponse({ exists: true, name: values[i][0] });
+    }
+  }
+
+  return jsonResponse({ exists: false });
 }
 
 function handleResetPresence(e) {
@@ -141,7 +161,7 @@ function handleResetPresence(e) {
   var values = sheet.getDataRange().getValues();
 
   for (var i = 1; i < values.length; i++) {
-    if (values[i][1] === nim) {
+    if (String(values[i][1]) === String(nim)) {
       var now = new Date().toISOString();
       sheet.getRange(i + 1, 3).setValue(''); // clear presenceAt
       sheet.getRange(i + 1, 5).setValue(now); // updatedAt
